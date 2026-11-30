@@ -1,0 +1,44 @@
+/* Page-specific layout only. Components come from kit/antd-kit.css. */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.stat .ant-card-body { padding: 16px 20px; }
+.stat .of { font-size: 16px; font-weight: 400; color: var(--text-3); }
+.stat-sub { color: var(--text-3); font-size: 12px; margin-top: 2px; }
+.filters { margin-bottom: 16px; }
+.filters .search { width: 240px; }
+.filters .ant-select { min-width: 150px; }
+.ant-table .num { text-align: right; white-space: nowrap; }
+.err { color: var(--error-text); }
+.small-text { font-size: 12px; }
+
+.ant-drawer-body .ant-alert { margin-bottom: 20px; }
+.drawer-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px; margin-bottom: 8px; }
+.sec { margin: 24px 0 12px; display: flex; gap: 8px; align-items: baseline; }
+.drawer-grid .sec { margin-top: 0; }
+.sec .muted { font-size: 14px; font-weight: 400; }
+.money td { padding: 6px 0 !important; border-bottom: 1px solid var(--split); }
+.money tr:last-child td { border-bottom: 0; }
+.money tr:hover td { background: transparent !important; }
+.reason { margin: 2px 0; }
+.footer-note { margin-right: auto; padding-left: 8px; font-size: 12px; }
+
+.cup-pick { display: flex; flex-direction: column; gap: 8px; }
+.cup-pick .muted { font-size: 12px; }
+.ant-modal p { margin: 0 0 16px; }
+.ant-modal textarea.ant-input { width: 100%; }
+.group-row .grp-name { color: var(--text); font-size: 13px; margin-right: 8px; }
+.group-row .grp-stats { float: right; }
+.ns-note { margin-top: 12px; }
+.device-new { margin-top: 8px; font-size: 12px; }
+.add-event { margin-top: 16px; flex-wrap: nowrap; }
+
+/* Drawer spacing (v3: more air between sections) */
+.ant-drawer-body { padding: 32px; }
+.drawer-grid { gap: 56px; margin-bottom: 16px; }
+.ant-drawer-body .ant-descriptions { gap: 14px 24px; }
+h4.sec { margin: 40px 0 16px; }
+.drawer-grid h4.sec { margin: 0 0 16px; }
+.money td { padding: 10px 0 !important; }
+.ant-drawer-body .ant-table.small td, .ant-drawer-body .ant-table.small th { padding: 12px; }
+.ant-drawer-body .ant-timeline-item { padding-bottom: 20px; }
+
+.money tr.total td { border-top: 1px solid var(--border); font-weight: 600; }
