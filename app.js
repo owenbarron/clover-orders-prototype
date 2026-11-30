@@ -1,6 +1,7 @@
 import { renderShell, openDrawer, message, esc, $, $$, NAV, CAMPUS_ADMIN_NAV } from "./kit/shell.js";
 import { ORDERS, NOW, FEE, WINDOW_HOURS, CLIENT, EVENTS } from "./data.js";
 import { renderSettings } from "./settings.js";
+import { renderReport } from "./report.js";
 
 let scope = "MVP";
 let view = "orders"; // "orders" | "campus-settings"
@@ -115,7 +116,7 @@ const page = renderShell({
     ${Object.entries(ROLES).map(([k, r]) => `<option value="${k}" ${k === roleKey ? "selected" : ""}>${r.label}</option>`).join("")}</select>`,
   onScope: (s) => { scope = s; if (scope !== "North Star") F.event = ""; draw(); },
   onNav: (key) => {
-    if (key === "orders" || key === "campus-settings") { view = key; settingsTab = null; draw(); }
+    if (key === "orders" || key === "campus-settings" || key === "reports") { view = key; settingsTab = null; draw(); }
     else message("Not part of this prototype");
   },
 });
@@ -148,6 +149,10 @@ function draw() {
   if (view === "campus-settings") {
     renderSettings(page, { scope, usefullAdmin: roleKey === "usefull-admin", tab: settingsTab });
     settingsTab = null; return;
+  }
+  if (view === "reports") {
+    if (!role().usefull) { page.innerHTML = '<div class="ant-empty">Only USEFULL staff see this report.</div>'; return; }
+    renderReport(page); return;
   }
   drawOrders();
 }
