@@ -1,7 +1,10 @@
 import { renderShell, openDrawer, message, esc, $, $$, NAV, CAMPUS_ADMIN_NAV } from "./kit/shell.js";
 import { ORDERS, NOW, FEE, WINDOW_HOURS, CLIENT, EVENTS } from "./data.js";
+import { renderSettings } from "./settings.js";
 
 let scope = "MVP";
+let view = "orders"; // "orders" | "campus-settings"
+let settingsTab = null;
 
 // ---------- Who is looking (prototype control) ----------
 const ROLES = {
@@ -111,6 +114,10 @@ const page = renderShell({
   protoControlsHtml: `<span>Viewing as</span><select class="ant-select" id="as" style="height:24px;padding:0 26px 0 8px;font-size:12px">
     ${Object.entries(ROLES).map(([k, r]) => `<option value="${k}" ${k === roleKey ? "selected" : ""}>${r.label}</option>`).join("")}</select>`,
   onScope: (s) => { scope = s; if (scope !== "North Star") F.event = ""; draw(); },
+  onNav: (key) => {
+    if (key === "orders" || key === "campus-settings") { view = key; settingsTab = null; draw(); }
+    else message("Not part of this prototype");
+  },
 });
 $("#as").addEventListener("change", (e) => {
   localStorage.setItem("orders:as", e.target.value);
@@ -138,6 +145,18 @@ function summary(rows) {
 }
 
 function draw() {
+  if (view === "campus-settings") {
+    renderSettings(page, { scope, usefullAdmin: roleKey === "usefull-admin", tab: settingsTab });
+    settingsTab = null; return;
+  }
+  drawOrders();
+}
+function selectNav(key) {
+  $$(".sidebar .ant-menu-item-selected").forEach((x) => x.classList.remove("ant-menu-item-selected"));
+  document.querySelector(`.sidebar [data-nav="${key}"]`)?.classList.add("ant-menu-item-selected");
+}
+
+function drawOrders() {
   const rows = filtered();
   const devices = [...new Set(ORDERS.map((o) => o.device))];
   const ns = scope === "North Star";
@@ -175,7 +194,7 @@ function draw() {
   $("#f-status").addEventListener("change", (e) => { F.status = e.target.value; draw(); });
   $("#f-device").addEventListener("change", (e) => { F.device = e.target.value; draw(); });
   $("#f-event")?.addEventListener("change", (e) => { F.event = e.target.value; F.range = "all"; draw(); });
-  $("#edit-events")?.addEventListener("click", (e) => { e.preventDefault(); eventsDrawer(); });
+  $("#edit-events")?.addEventListener("click", (e) => { e.preventDefault(); view = "campus-settings"; settingsTab = "Events"; selectNav("campus-settings"); draw(); });
   $("#f-range").addEventListener("change", (e) => { F.range = e.target.value; draw(); });
   $("#f-late").addEventListener("change", (e) => { F.late = e.target.checked; draw(); });
   $("#clear")?.addEventListener("click", () => { Object.assign(F, { q: "", status: "", device: "", event: "", late: false }); draw(); });
@@ -409,26 +428,3 @@ function waiveModal(o) {
 
 // Fill refund cup lists from cups marked refunded (data.js keeps refunds short).
 for (const o of ORDERS) for (const r of o.refunds) r.cups ||= o.cups.filter((c) => c.refunded).map((c) => c.id);
-
-// ---------- Campus Settings → Events (North Star mock, built like the Semesters tab) ----------
-function eventsDrawer() {
-  const body = () => `<div class="ant-table-wrapper"><table class="ant-table small"><thead><tr><th>Name</th><th>Date</th><th>Start time</th><th></th></tr></thead>
-    <tbody>${EVENTS.map((e) => `<tr><td>${esc(e.name)}</td>
-      <td>${new Date(e.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</td>
-      <td>${new Date(`2000-01-01T${e.start}`).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</td>
-      <td class="num"><a href="#" onclick="return false">Edit</a></td></tr>`).join("")}</tbody></table></div>
-    <div class="ant-space add-event">
-      <input class="ant-input" id="ev-name" placeholder="Name, e.g. Holy Cross vs Navy (hockey)" style="flex:1">
-      <input class="ant-input" id="ev-date" type="date" value="2026-12-05">
-      <input class="ant-input" id="ev-start" type="time" value="19:00">
-      <button class="ant-btn" id="ev-add">Add event</button></div>`;
-  const d = openDrawer({ title: "Campus Settings · Events", width: 720, bodyHtml: body(),
-    footerHtml: '<button class="ant-btn" data-close>Close</button>', onClose: () => draw() });
-  const wire = () => $("#ev-add", d.el).addEventListener("click", () => {
-    const name = $("#ev-name", d.el).value.trim();
-    if (!name) return message("Add a name");
-    EVENTS.push({ id: "e" + (EVENTS.length + 1), name, date: $("#ev-date", d.el).value, start: $("#ev-start", d.el).value || "00:00" });
-    $(".ant-drawer-body", d.el).innerHTML = body(); wire(); message("Event added");
-  });
-  wire();
-}
