@@ -2,9 +2,11 @@ import { renderShell, openDrawer, message, esc, $, $$, NAV, CAMPUS_ADMIN_NAV } f
 import { ORDERS, NOW, FEE, WINDOW_HOURS, CLIENT, EVENTS } from "./data.js";
 import { renderSettings } from "./settings.js";
 import { renderReport } from "./report.js";
+import { renderDashboard, unmountDashboard } from "./dashboard.js";
 
 let scope = "MVP";
-let view = "orders"; // "orders" | "campus-settings"
+let view = ["home", "orders", "campus-settings", "reports"].includes(new URLSearchParams(location.search).get("view"))
+  ? new URLSearchParams(location.search).get("view") : "orders"; // "home" | "orders" | "campus-settings" | "reports"
 let settingsTab = null;
 
 // ---------- Who is looking (prototype control) ----------
@@ -105,7 +107,7 @@ function filtered() {
 
 // ---------- Page ----------
 const page = renderShell({
-  active: "orders",
+  active: view,
   nav: role().usefull ? NAV : CAMPUS_ADMIN_NAV,
   addNav: [{ group: "Main", after: "assignments", key: "orders", label: "Orders", icon: RECEIPT_ICON, isNew: true }],
   avatar: role().avatar,
@@ -116,7 +118,7 @@ const page = renderShell({
     ${Object.entries(ROLES).map(([k, r]) => `<option value="${k}" ${k === roleKey ? "selected" : ""}>${r.label}</option>`).join("")}</select>`,
   onScope: (s) => { scope = s; if (scope !== "North Star") F.event = ""; draw(); },
   onNav: (key) => {
-    if (key === "orders" || key === "campus-settings" || key === "reports") { view = key; settingsTab = null; draw(); }
+    if (key === "home" || key === "orders" || key === "campus-settings" || key === "reports") { view = key; setViewParam(key); settingsTab = null; draw(); }
     else message("Not part of this prototype");
   },
 });
@@ -145,7 +147,22 @@ function summary(rows) {
   </div>`;
 }
 
+function setViewParam(key) { const u = new URL(location.href); u.searchParams.set("view", key); history.replaceState(null, "", u); }
+function openOrdersFor(eventName) {
+  view = "orders"; setViewParam("orders"); selectNav("orders");
+  const e = EVENTS.find((x) => x.name === eventName);
+  if (e && scope === "North Star") { F.event = e.id; F.range = "all"; }
+  draw();
+  if (!e) message("Simulated season: this event has no orders in the Orders list");
+  else if (scope !== "North Star") message("Switch Scope to North Star to filter Orders by event");
+}
+
 function draw() {
+  if (view === "home") {
+    renderDashboard(page, { onOpenOrders: openOrdersFor, showStadium: true });
+    return;
+  }
+  unmountDashboard();
   if (view === "campus-settings") {
     renderSettings(page, { scope, usefullAdmin: roleKey === "usefull-admin", tab: settingsTab });
     settingsTab = null; return;
