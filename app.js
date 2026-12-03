@@ -188,7 +188,7 @@ function drawOrders() {
       ${F.q || F.status || F.device || F.event || F.late ? '<button class="ant-btn ant-btn-link" id="clear">Clear filters</button>' : ""}
     </div>
     <div class="ant-table-wrapper"><table class="ant-table middle">
-      <thead><tr><th>Order ID</th><th>Sold</th><th>Device</th><th>Cups back</th><th>Status</th>
+      <thead><tr><th>Order ID</th><th>Sold</th><th>Device</th><th>Cups returned</th><th>Status</th>
         <th class="num">Authorized</th><th class="num">Captured</th><th class="num">Cup purchases</th><th class="num">Refunded</th></tr></thead>
       <tbody>${rows.length ? (ns ? grouped(rows) : rows.map(row).join("")) : `<tr><td colspan="9"><div class="ant-empty">No orders match these filters.</div></td></tr>`}</tbody>
     </table></div>
@@ -227,7 +227,7 @@ function grouped(rows) {
     const fees = rs.reduce((s, o) => s + feesCharged(o), 0), ref = rs.reduce((s, o) => s + refunded(o), 0);
     return `<tr class="group-row"><td colspan="9"><strong class="grp-name">${esc(eventLabel(e))}</strong>
       <span>${e ? eventDate(e) : ""}</span>
-      <span class="grp-stats">${rs.length} order${rs.length === 1 ? "" : "s"} · ${back} of ${cups} cups back · ${money(fees)} cup purchases${ref ? ` · ${money(ref)} refunded` : ""}</span></td></tr>
+      <span class="grp-stats">${rs.length} order${rs.length === 1 ? "" : "s"} · ${back} of ${cups} cups returned · ${money(fees)} cup purchases${ref ? ` · ${money(ref)} refunded` : ""}</span></td></tr>
       ${rs.map(row).join("")}`;
   }).join("");
 }
