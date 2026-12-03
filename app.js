@@ -44,7 +44,7 @@ const backCount = (o) => o.cups.filter((c) => c.returnedAt).length;
 const STATUS = {
   open: { label: "Open", tag: "ant-tag-processing" },
   returned: { label: "All returned", tag: "ant-tag-success" },
-  fee: { label: "Fee charged", tag: "" },
+  fee: { label: "Cup purchased", tag: "" },
   partly: { label: "Partly refunded", tag: "ant-tag-purple" },
   refunded: { label: "Refunded", tag: "ant-tag-purple" },
   failed: { label: "Charge failed", tag: "ant-tag-error" },
@@ -61,13 +61,13 @@ function status(o) {
 const tag = (key) => `<span class="ant-tag ${STATUS[key].tag}">${STATUS[key].label}</span>`;
 
 function cupStatus(o, c) {
-  if (c.refunded) return '<span class="ant-tag ant-tag-purple">Fee refunded</span>';
-  if (c.feeCharged && c.returnedAt) return '<span class="ant-tag ant-tag-warning">Returned after fee</span>';
+  if (c.refunded) return '<span class="ant-tag ant-tag-purple">Purchase refunded</span>';
+  if (c.feeCharged && c.returnedAt) return '<span class="ant-tag ant-tag-warning">Returned after purchase</span>';
   if (c.returnedAt) return '<span class="ant-tag ant-tag-success">Returned</span>';
-  if (c.waived) return '<span class="ant-tag">Fee waived</span>';
+  if (c.waived) return '<span class="ant-tag">Purchase canceled</span>';
   if (isOpen(o)) return '<span class="ant-tag ant-tag-processing">Out</span>';
-  if (c.feeCharged && o.capture.state !== "captured") return '<span class="ant-tag ant-tag-error">Not returned · fee not collected</span>';
-  return '<span class="ant-tag">Not returned · fee charged</span>';
+  if (c.feeCharged && o.capture.state !== "captured") return '<span class="ant-tag ant-tag-error">Not returned, purchase not collected</span>';
+  return '<span class="ant-tag">Not returned, purchased</span>';
 }
 
 // ---------- Events (North Star): matched by date, never stored on the order ----------
@@ -140,8 +140,8 @@ function summary(rows) {
   return `<div class="stats">
     ${stat("Orders", rows.length, `${open} open now${failed ? ` · <a href="#" data-quick="failed">${failed} charge failed</a>` : ""}`)}
     ${stat("Cups returned", `${back} <span class="of">of ${cupsTotal}</span>`, cupsTotal ? `${Math.round((back / cupsTotal) * 100)}% return rate` : "—")}
-    ${stat("Cup fees charged", money(fees), `${feeN} cup${feeN === 1 ? "" : "s"} not returned in ${WINDOW_HOURS} h`)}
-    ${stat("Cup fees refunded", money(ref), `${refN} refund${refN === 1 ? "" : "s"}${late ? ` · <a href="#" data-quick="late">${late} cup${late === 1 ? "" : "s"} came back after the fee</a>` : ""}`)}
+    ${stat("Cup purchases", money(fees), `${feeN} cup${feeN === 1 ? "" : "s"} not returned in ${WINDOW_HOURS} h`)}
+    ${stat("Cup purchases refunded", money(ref), `${refN} refund${refN === 1 ? "" : "s"}${late ? ` · <a href="#" data-quick="late">${late} cup${late === 1 ? "" : "s"} came back after purchase</a>` : ""}`)}
   </div>`;
 }
 
@@ -184,12 +184,12 @@ function drawOrders() {
       <select class="ant-select" id="f-range">
         ${[["1", "Today"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["all", "All time"]].map(([v, l]) =>
           `<option value="${v}" ${F.range === v ? "selected" : ""}>${l}</option>`).join("")}</select>
-      <label class="ant-checkbox-wrapper"><input type="checkbox" id="f-late" ${F.late ? "checked" : ""}>Returned after fee only</label>
+      <label class="ant-checkbox-wrapper"><input type="checkbox" id="f-late" ${F.late ? "checked" : ""}>Returned after purchase only</label>
       ${F.q || F.status || F.device || F.event || F.late ? '<button class="ant-btn ant-btn-link" id="clear">Clear filters</button>' : ""}
     </div>
     <div class="ant-table-wrapper"><table class="ant-table middle">
       <thead><tr><th>Order ID</th><th>Sold</th><th>Device</th><th>Cups back</th><th>Status</th>
-        <th class="num">Authorized</th><th class="num">Captured</th><th class="num">Cup fees</th><th class="num">Refunded</th></tr></thead>
+        <th class="num">Authorized</th><th class="num">Captured</th><th class="num">Cup purchases</th><th class="num">Refunded</th></tr></thead>
       <tbody>${rows.length ? (ns ? grouped(rows) : rows.map(row).join("")) : `<tr><td colspan="9"><div class="ant-empty">No orders match these filters.</div></td></tr>`}</tbody>
     </table></div>
     ${ns ? `<div class="scope-note ns-note">North Star · <a href="#" id="edit-events">Edit events</a></div>` : ""}
@@ -227,7 +227,7 @@ function grouped(rows) {
     const fees = rs.reduce((s, o) => s + feesCharged(o), 0), ref = rs.reduce((s, o) => s + refunded(o), 0);
     return `<tr class="group-row"><td colspan="9"><strong class="grp-name">${esc(eventLabel(e))}</strong>
       <span>${e ? eventDate(e) : ""}</span>
-      <span class="grp-stats">${rs.length} order${rs.length === 1 ? "" : "s"} · ${back} of ${cups} cups back · ${money(fees)} fees${ref ? ` · ${money(ref)} refunded` : ""}</span></td></tr>
+      <span class="grp-stats">${rs.length} order${rs.length === 1 ? "" : "s"} · ${back} of ${cups} cups back · ${money(fees)} cup purchases${ref ? ` · ${money(ref)} refunded` : ""}</span></td></tr>
       ${rs.map(row).join("")}`;
   }).join("");
 }
@@ -240,7 +240,7 @@ function row(o) {
     <td><span class="mono">${o.id}</span></td>
     <td class="nowrap">${fmt(o.soldAt)}</td>
     <td class="nowrap">${esc(o.device)}${o.named ? "" : ' <span class="ant-tag ant-tag-warning">New</span>'}</td>
-    <td class="nowrap">${backCount(o)} of ${o.cups.length}${late ? ` <span class="ant-tag ant-tag-warning">${late} after fee</span>` : ""}</td>
+    <td class="nowrap">${backCount(o)} of ${o.cups.length}${late ? ` <span class="ant-tag ant-tag-warning">${late} after purchase</span>` : ""}</td>
     <td>${tag(st)}</td>
     <td class="num">${money(o.authorized)}</td>
     <td class="num">${isOpen(o) ? '<span class="muted">—</span>' : money(captured(o))}</td>
@@ -279,7 +279,7 @@ function orderBody(o) {
     ...orderItems(o).lines.map((l) => [`${l.qty} × ${esc(l.name)}`, money(l.amount)]),
     ["Tax", money(orderItems(o).tax)],
     ["Authorized", money(o.authorized), "total"],
-    ...(isOpen(o) ? [] : [[`Cup fee${fees === 1 ? "" : "s"} added (${fees} × ${money(FEE)})`,
+    ...(isOpen(o) ? [] : [[`Cup purchase${fees === 1 ? "" : "s"} (${fees} × ${money(FEE)})`,
       o.capture.state === "captured" ? money(fees * FEE) : fees ? '<span class="err">Not collected</span>' : money(0)]]),
     ["Captured", isOpen(o) ? '<span class="muted">Not yet</span>' : money(captured(o))],
     ...(o.refunds.length ? [["Refunded", money(-refunded(o))]] : []),
@@ -307,7 +307,7 @@ function orderBody(o) {
 
     <h4 class="ant-typography sec">Cups <span class="muted">${backCount(o)} of ${o.cups.length} back</span></h4>
     <div class="ant-table-wrapper"><table class="ant-table small">
-      <thead><tr><th>Cup</th><th>Status</th><th>Returned</th><th class="num">Fee</th><th></th></tr></thead>
+      <thead><tr><th>Cup</th><th>Status</th><th>Returned</th><th class="num">Purchase</th><th></th></tr></thead>
       <tbody>${o.cups.map((c) => `<tr>
         <td>${c.id}</td><td>${cupStatus(o, c)}</td>
         <td>${c.returnedAt ? `${fmt(c.returnedAt)}<div class="muted small-text">${esc(c.bin)}</div>` : '<span class="muted">—</span>'}</td>
@@ -343,11 +343,11 @@ function timeline(o) {
   for (const c of o.cups) {
     if (c.returnedAt) ev.push({ at: c.returnedAt, text: `${c.id} returned · ${esc(c.bin)}`,
       color: c.feeCharged ? "warning" : "" });
-    if (c.waivedAt) ev.push({ at: c.waivedAt, text: `Fee waived · ${c.id}: “${esc(c.waiveReason)}”`, by: c.waivedBy, color: "purple" });
+    if (c.waivedAt) ev.push({ at: c.waivedAt, text: `Purchase canceled for ${c.id}: “${esc(c.waiveReason)}”`, by: c.waivedBy, color: "purple" });
   }
   const s = o.capture.state, fees = feeCups(o).length;
   if (s === "captured") ev.push({ at: o.capture.at, text: fees
-    ? `Captured ${money(captured(o))} · ${fees} cup fee${fees === 1 ? "" : "s"}`
+    ? `Captured ${money(captured(o))} · ${fees} cup purchase${fees === 1 ? "" : "s"}`
     : `Captured ${money(o.authorized)}` });
   if (s === "increment_failed" || s === "capture_failed") ev.push({ at: o.capture.at, text: esc(o.capture.note), color: "error" });
   for (const r of o.refunds) ev.push({ at: r.at, text: `Refunded ${money(r.amount)} · ${r.cups.join(", ")}: “${esc(r.reason)}”`, by: r.by, color: "purple" });
@@ -359,8 +359,8 @@ function orderFooter(o) {
   const waivable = isOpen(o) && o.cups.some((c) => !c.returnedAt && !c.waived);
   const kind = refundable(o).length ? "refund" : waivable ? "waive" : null;
   if (!kind || r.refund === "no") return `<button class="ant-btn" data-close>Close</button>`;
-  const label = kind === "refund" ? "Refund cup fee" : "Waive cup fee";
-  if (r.refund === "admins-only") return `<span class="muted footer-note">Only administrators can ${kind} fees.</span>
+  const label = kind === "refund" ? "Refund cup purchase" : "Cancel cup purchase";
+  if (r.refund === "admins-only") return `<span class="muted footer-note">Only administrators can ${kind === "refund" ? "refund" : "cancel"} cup purchases.</span>
     <button class="ant-btn" data-close>Close</button><button class="ant-btn ant-btn-primary" disabled>${label}</button>`;
   return `<button class="ant-btn" data-close>Close</button><button class="ant-btn ant-btn-primary" id="act" data-kind="${kind}">${label}</button>`;
 }
@@ -371,7 +371,7 @@ function modal({ title, bodyHtml, okLabel, onOk, valid }) {
   root.innerHTML = `<div class="ant-mask" style="z-index:1002"></div>
     <div class="ant-modal" role="dialog" aria-label="${esc(title)}" style="z-index:1003">
       <div class="ant-modal-title">${esc(title)}</div>${bodyHtml}
-      <div class="ant-modal-footer"><button class="ant-btn" data-x>Cancel</button><button class="ant-btn ant-btn-primary" id="ok"></button></div>
+      <div class="ant-modal-footer"><button class="ant-btn" data-x>Close</button><button class="ant-btn ant-btn-primary" id="ok"></button></div>
     </div>`;
   document.body.appendChild(root);
   const close = () => root.remove();
@@ -397,7 +397,7 @@ const reasonOf = (root) => { const t = $("#reason", root).value.trim(); $("#coun
 function refundModal(o) {
   const cups = refundable(o);
   modal({
-    title: "Refund cup fee",
+    title: "Refund cup purchase",
     bodyHtml: `${cupPicker(cups, (c) => !!c.returnedAt || cups.length === 1)}
       ${reasonField("e.g. Customer says they returned it at halftime")}`,
     valid: (root) => { const n = picked(root).length, r = reasonOf(root); return { ok: n > 0 && r.length > 0, n }; },
@@ -417,15 +417,15 @@ function refundModal(o) {
 function waiveModal(o) {
   const cups = o.cups.filter((c) => !c.returnedAt && !c.waived);
   modal({
-    title: "Waive cup fee",
+    title: "Cancel cup purchase",
     bodyHtml: `${cupPicker(cups, () => cups.length === 1)}
       ${reasonField("e.g. Cup broke at the stand")}`,
     valid: (root) => { const n = picked(root).length, r = reasonOf(root); return { ok: n > 0 && r.length > 0, n }; },
-    okLabel: (v) => (v.n > 1 ? `Waive ${v.n} fees` : "Waive fee"),
+    okLabel: (v) => (v.n > 1 ? `Cancel ${v.n} purchases` : "Cancel purchase"),
     onOk: (root) => {
       const ids = picked(root), reason = reasonOf(root);
       o.cups.filter((c) => ids.includes(c.id)).forEach((c) => Object.assign(c, { waived: true, waivedAt: NOW, waiveReason: reason, waivedBy: role().who }));
-      message(ids.length > 1 ? "Fees waived" : "Fee waived");
+      message(ids.length > 1 ? "Purchases canceled" : "Purchase canceled");
       reopen(o);
     },
   });

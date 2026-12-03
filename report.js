@@ -1,4 +1,4 @@
-// Reports → Transactions → "Accountless Fees" (CCC-3341). Styled like the Looker Studio "Charge History" page
+// Reports → Transactions → "Accountless Cup Purchases" (CCC-3341). Styled like the Looker Studio "Charge History" page
 // embedded in admin Reports. One row per lost cup, so USEFULL can invoice each client for fees owed.
 // To invoice = cup fees charged; refunds don't reduce it (Owen, Nov 30). Fees that were never collected are shown
 // separately and not invoiced (open question).
@@ -42,14 +42,14 @@ function chart(rows) {
   const W = 820, H = 470, L = 46, B = 40, plotH = H - B - 20, bw = Math.min(110, (W - L - 40) / days.length * 0.6);
   const step = (W - L - 20) / days.length;
   const ticks = [0, 1, 2, 3, 4].map((i) => Math.round((top / 4) * i));
-  return `<svg viewBox="0 0 ${W} ${H}" class="lk-chart" role="img" aria-label="Cup fees charged by sale date">
+  return `<svg viewBox="0 0 ${W} ${H}" class="lk-chart" role="img" aria-label="Cup purchases by sale date">
     ${ticks.map((t) => { const y = 20 + plotH - (t / top) * plotH; return `<line x1="${L}" x2="${W - 10}" y1="${y}" y2="${y}" class="lk-grid"/>
       <text x="${L - 8}" y="${y + 4}" text-anchor="end" class="lk-tick">${t}</text>`; }).join("")}
     ${days.map((d, i) => { const v = byDay.get(d), h = (v / top) * plotH, x = L + step * i + (step - bw) / 2, y = 20 + plotH - h;
       return `<rect x="${x}" y="${y}" width="${bw}" height="${h}" class="lk-bar"/>
         <text x="${x + bw / 2}" y="${y + 16}" text-anchor="middle" class="lk-val">${usd(v)}</text>
         <text x="${x + bw / 2}" y="${H - 16}" text-anchor="middle" class="lk-tick">${short(d).replace(", 2026", "")}</text>`; }).join("")}
-    <text x="14" y="${20 + plotH / 2}" transform="rotate(-90 14 ${20 + plotH / 2})" text-anchor="middle" class="lk-tick">Cup fees charged, $</text>
+    <text x="14" y="${20 + plotH / 2}" transform="rotate(-90 14 ${20 + plotH / 2})" text-anchor="middle" class="lk-tick">Cup purchases, $</text>
   </svg>`;
 }
 
@@ -66,7 +66,7 @@ export function renderReport(page) {
   }] : [];
   page.innerHTML = `
     <div class="lk-menu">${MENU.map(([m, drop]) => `<button class="lk-menu-item ${m === "Transactions" ? "active" : ""}">${m}${drop ? " ▾" : ""}</button>`).join("")}</div>
-    <h1 class="lk-title">Accountless Fees</h1>
+    <h1 class="lk-title">Accountless Cup Purchases</h1>
     <div class="lk-layout">
       <div>
         <div class="lk-filters">
@@ -74,12 +74,12 @@ export function renderReport(page) {
           ${select("r-client", "Corporate Client", R.client, [["", "Corporate Client"], [CLIENT, CLIENT]])}
           ${select("r-provider", "Provider", R.provider, [["", "Provider"], ["Clover", "Clover"]])}
         </div>
-        <div class="lk-legend"><span class="lk-swatch"></span>Cup fees charged, $</div>
+        <div class="lk-legend"><span class="lk-swatch"></span>Cup purchases, $</div>
         ${chart(rows)}
       </div>
       <div>
         <table class="lk-table">
-          <thead><tr><th>Corporate Client ▴</th><th>Provider</th><th class="n">Lost cups</th><th class="n">Fees charged, $</th>
+          <thead><tr><th>Corporate Client ▴</th><th>Provider</th><th class="n">Cups purchased</th><th class="n">Purchases charged, $</th>
             <th class="n">Refunded, $</th><th class="n">Not collected, $</th><th class="n">To invoice, $</th></tr></thead>
           <tbody>${summary.length ? summary.map((s) => `<tr><td>${esc(s.client)}</td><td>${s.provider}</td><td class="n">${s.cups}</td>
             <td class="n">${usd(s.charged)}</td><td class="n">${usd(s.refunded)}</td><td class="n">${usd(s.notCollected)}</td>
@@ -87,7 +87,7 @@ export function renderReport(page) {
         </table>
         <div class="lk-table-tools"><button class="lk-link" id="r-csv">Export CSV</button></div>
         <table class="lk-table">
-          <thead><tr><th>Sale Date ▾</th><th>Order ID</th><th>Cup</th><th>Device</th><th class="n">Fee, $</th>
+          <thead><tr><th>Sale Date ▾</th><th>Order ID</th><th>Cup</th><th>Device</th><th class="n">Purchase, $</th>
             <th class="n">Refunded, $</th><th>Collected</th></tr></thead>
           <tbody>${rows.length ? rows.map((r) => `<tr><td>${short(r.date)}</td><td class="mono">${r.order}</td><td>${esc(r.cup)}</td>
             <td>${esc(r.device)}</td><td class="n">${r.fee}</td><td class="n">${r.refunded || ""}</td>

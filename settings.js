@@ -26,7 +26,7 @@ const TABS = {
       <dt>Status</dt><dd><span class="ant-tag ant-tag-success">Active</span></dd>
       <dt>Locked</dt><dd>No</dd>
       <dt>Enable Missing Container Detection</dt><dd>Off</dd>
-      <dt>Accountless checkout</dt><dd>Clover · return window ${WINDOW_HOURS} hours · lost cup fee $${FEE.toFixed(2)}</dd>
+      <dt>Accountless checkout</dt><dd>Clover · return window ${WINDOW_HOURS} hours · cup purchase $${FEE.toFixed(2)}</dd>
       <dt>Campus Card Provider</dt><dd class="muted">—</dd>
       <dt>TV dashboard URL</dt><dd class="muted">—</dd>
       <dt>Account Executive</dt><dd class="muted">—</dd>
