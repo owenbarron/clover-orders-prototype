@@ -66,6 +66,11 @@ h3.settings-h, h4.settings-h { margin: 24px 0 12px; }
 .lk-filter select { appearance: none; width: 210px; height: 46px; padding: 0 36px 0 18px; border: 0; background: #fff
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23333'/%3E%3C/svg%3E") no-repeat right 18px center;
   box-shadow: 0 1px 4px rgba(0,0,0,.25); font: 13px Roboto, Arial, sans-serif; color: #333; cursor: pointer; }
+.lk-filters.lk-options { margin: -24px 0 32px; align-items: center; gap: 24px; font-size: 13px; color: #333; }
+.lk-check { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.lk-check input { accent-color: #1a8a92; width: 15px; height: 15px; margin: 0; }
+.lk-share { display: flex; align-items: center; gap: 6px; }
+.lk-share input { width: 58px; height: 30px; padding: 0 6px; border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.25); font: 13px Roboto, Arial, sans-serif; text-align: right; }
 .lk-legend { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 0 0 4px 46px; }
 .lk-swatch { width: 26px; height: 12px; background: #5ab0b5; }
 .lk-chart { width: 100%; height: auto; }

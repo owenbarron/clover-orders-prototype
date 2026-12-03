@@ -1,14 +1,14 @@
 // Reports → Transactions → "Accountless Cup Purchases" (CCC-3341). Styled like the Looker Studio "Charge History" page
 // embedded in admin Reports. One row per lost cup, so USEFULL can invoice each client for fees owed.
-// To invoice = cup fees charged; refunds don't reduce it (Owen, Nov 30). Fees that were never collected are shown
-// separately and not invoiced (open question).
+// Toggles (Owen, Dec 3): "Exclude uncollected" and "Exclude refunded", both on by default, drop those cups from the
+// whole report. To invoice = purchases in the report × USEFULL's revenue share (default 75%: USEFULL keeps $9 of each $12).
 import { esc, message, $, $$ } from "./kit/shell.js";
 import { ORDERS, FEE, CLIENT } from "./data.js";
 
 const MENU = [["Operations", true], ["Checkouts", true], ["Returns", true], ["USEFULL Users", false], ["Late and Lost", true],
   ["Transactions", true], ["Data Sanity", false]];
 const RANGES = { nov: ["Nov 1, 2026 - Nov 30, 2026", "2026-11-01", "2026-11-30"], oct: ["Oct 1, 2026 - Oct 31, 2026", "2026-10-01", "2026-10-31"] };
-const R = { range: "nov", client: "", provider: "" };
+const R = { range: "nov", client: "", provider: "", noUncollected: true, noRefunded: true, share: 75 };
 
 const day = (iso) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 const short = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -26,6 +26,8 @@ function lostCups() {
     if (R.provider && R.provider !== "Clover") continue;
     for (const c of o.cups.filter((x) => x.feeCharged)) {
       const collected = o.capture.state === "captured";
+      if (R.noUncollected && !collected) continue;
+      if (R.noRefunded && c.refunded) continue;
       rows.push({ date: d, order: o.id, cup: c.id, device: o.device, fee: FEE, collected,
         refunded: c.refunded ? FEE : 0, late: !!c.returnedAt });
     }
@@ -35,7 +37,7 @@ function lostCups() {
 
 function chart(rows) {
   const byDay = new Map();
-  for (const r of rows) if (r.collected) byDay.set(r.date, (byDay.get(r.date) || 0) + r.fee);
+  for (const r of rows) byDay.set(r.date, (byDay.get(r.date) || 0) + r.fee);
   const days = [...byDay.keys()].sort();
   if (!days.length) return `<div class="lk-empty">No data</div>`;
   const max = Math.max(...byDay.values()), top = Math.ceil(max / 12) * 12 + 12;
@@ -58,11 +60,11 @@ const select = (id, label, value, options) => `<label class="lk-filter"><select 
 
 export function renderReport(page) {
   const rows = lostCups();
-  const charged = rows.filter((r) => r.collected);
   const sum = (a, k) => a.reduce((s, r) => s + r[k], 0);
-  const summary = charged.length || rows.length ? [{
-    client: CLIENT, provider: "Clover", cups: charged.length, charged: sum(charged, "fee"), refunded: sum(charged, "refunded"),
-    notCollected: sum(rows.filter((r) => !r.collected), "fee"),
+  const purchases = sum(rows, "fee");
+  const summary = rows.length ? [{
+    client: CLIENT, provider: "Clover", cups: rows.length, purchases, refunded: sum(rows, "refunded"),
+    notCollected: sum(rows.filter((r) => !r.collected), "fee"), invoice: Math.round(purchases * R.share) / 100,
   }] : [];
   page.innerHTML = `
     <div class="lk-menu">${MENU.map(([m, drop]) => `<button class="lk-menu-item ${m === "Transactions" ? "active" : ""}">${m}${drop ? " ▾" : ""}</button>`).join("")}</div>
@@ -74,16 +76,21 @@ export function renderReport(page) {
           ${select("r-client", "Corporate Client", R.client, [["", "Corporate Client"], [CLIENT, CLIENT]])}
           ${select("r-provider", "Provider", R.provider, [["", "Provider"], ["Clover", "Clover"]])}
         </div>
+        <div class="lk-filters lk-options">
+          <label class="lk-check"><input type="checkbox" id="r-nouncollected" ${R.noUncollected ? "checked" : ""}>Exclude uncollected</label>
+          <label class="lk-check"><input type="checkbox" id="r-norefunded" ${R.noRefunded ? "checked" : ""}>Exclude refunded</label>
+          <label class="lk-share">USEFULL rev share <input type="number" id="r-share" min="0" max="100" step="1" value="${R.share}"> %</label>
+        </div>
         <div class="lk-legend"><span class="lk-swatch"></span>Cup purchases, $</div>
         ${chart(rows)}
       </div>
       <div>
         <table class="lk-table">
-          <thead><tr><th>Corporate Client ▴</th><th>Provider</th><th class="n">Cups purchased</th><th class="n">Purchases charged, $</th>
-            <th class="n">Refunded, $</th><th class="n">Not collected, $</th><th class="n">To invoice, $</th></tr></thead>
+          <thead><tr><th>Corporate Client ▴</th><th>Provider</th><th class="n">Cups purchased</th><th class="n">Purchases, $</th>
+            <th class="n">Refunded, $</th><th class="n">Not collected, $</th><th class="n">USEFULL share</th><th class="n">To invoice, $</th></tr></thead>
           <tbody>${summary.length ? summary.map((s) => `<tr><td>${esc(s.client)}</td><td>${s.provider}</td><td class="n">${s.cups}</td>
-            <td class="n">${usd(s.charged)}</td><td class="n">${usd(s.refunded)}</td><td class="n">${usd(s.notCollected)}</td>
-            <td class="n"><strong>${usd(s.charged)}</strong></td></tr>`).join("") : `<tr><td colspan="7" class="lk-none">No data</td></tr>`}</tbody>
+            <td class="n">${usd(s.purchases)}</td><td class="n">${usd(s.refunded)}</td><td class="n">${usd(s.notCollected)}</td>
+            <td class="n">${R.share}%</td><td class="n"><strong>${usd(s.invoice)}</strong></td></tr>`).join("") : `<tr><td colspan="8" class="lk-none">No data</td></tr>`}</tbody>
         </table>
         <div class="lk-table-tools"><button class="lk-link" id="r-csv">Export CSV</button></div>
         <table class="lk-table">
@@ -98,6 +105,13 @@ export function renderReport(page) {
   $("#r-range", page).addEventListener("change", (e) => { R.range = e.target.value; renderReport(page); });
   $("#r-client", page).addEventListener("change", (e) => { R.client = e.target.value; renderReport(page); });
   $("#r-provider", page).addEventListener("change", (e) => { R.provider = e.target.value; renderReport(page); });
+  $("#r-nouncollected", page).addEventListener("change", (e) => { R.noUncollected = e.target.checked; renderReport(page); });
+  $("#r-norefunded", page).addEventListener("change", (e) => { R.noRefunded = e.target.checked; renderReport(page); });
+  $("#r-share", page).addEventListener("change", (e) => {
+    const v = Math.round(Number(e.target.value));
+    R.share = Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : 75;
+    renderReport(page);
+  });
   $("#r-csv", page).addEventListener("click", () => message(`Exported ${rows.length} rows (prototype)`));
   $$(".lk-menu-item", page).forEach((b) => b.addEventListener("click", () => { if (!b.classList.contains("active")) message("Not part of this prototype"); }));
 }
